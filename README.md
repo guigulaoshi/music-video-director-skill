@@ -1,15 +1,60 @@
+<p align="center">
+  <img src="docs/readme/cover.png" alt="Music Video Director pipeline: song, footage and a director's note go in; the mvd CLI downloads and analyzes them; the AI agent reads the keyframes and writes the edit plan; you approve it; mvd validates and renders the finished music video" width="100%">
+</p>
+
 # Music Video Director (MV大导演)
 
-An AI agent skill that turns music + raw footage into an edited music video — with beat sync, lyric imagery matching, shot grammar, and emotional arc planning.
+**An AI agent skill that turns music + raw footage into an edited music video — with beat sync, lyric imagery matching, shot grammar, and emotional arc planning.**
+**一个让 AI 帮你剪音乐视频的 skill：一首歌 + 一堆素材 + 一句导演意图，剪出卡点成片。**
 
 Works with any AI agent that can run shell commands and (optionally) read images.
+
+[How to use](#how-to-use--怎么用) · [How it works](#how-it-works) · [The `mvd` CLI](#the-mvd-cli) · [EDL format](#edl-format) · [License](#license)
 
 ## 简介
 
 这是一个让 AI 帮你剪音乐视频的 skill。给它一首歌 + 一堆素材（B站/YouTube 链接或本地文件）+ 一句导演意图（比如"高燃混剪"或"伤感抒情"），它会自动：分析歌曲节奏与歌词、识别素材里的镜头、按音乐结构和歌词意象编排剪辑表（EDL）、最后渲染出成片。
 
-
 适用于任何能跑 shell 命令的 AI agent。
+
+---
+
+## How to use · 怎么用
+
+**1. Install the skill · 装上技能** (Claude Code — other agents: see [Installation](#installation))
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/guigulaoshi/music-video-director-skill/main/skill.md \
+  -o ~/.claude/commands/mv-director.md
+```
+
+**2. Make sure ffmpeg is installed · 装好 ffmpeg** — `brew install ffmpeg` on macOS. Everything else installs itself on first run. 其余依赖第一次运行时自动安装。
+
+**3. Run it and answer three questions · 运行，回答三个问题**
+
+```
+/mv-director
+```
+
+| The agent asks for · 它会问你要 | Example · 例子 |
+|---|---|
+| **Song** · 歌 | a YouTube / Bilibili link or a local audio file · 链接或本地文件（只取音频） |
+| **Footage** · 素材 | one or more video links or files · 一个或多个视频链接或文件 |
+| **Direction** · 导演意图 | *"High-energy performance edit — cut on every beat in the chorus, breathing room in the verses."* · "高燃混剪，副歌每拍一切" |
+
+**4. Approve the plan, then it renders · 看剪辑方案，点头就出片** — before rendering, the agent shows the emotional arc, cuts per section and the cut list with lyric context. Say *render*, or ask for changes (*"make the chorus faster"*, *"use more of clip 2"*). The finished `.mp4` lands in the project folder, next to `edit_plan.json`, which you can edit and re-render without re-analyzing anything.
+渲染前会先给你看情绪走向、每段几刀、带歌词的剪辑表；说"渲染"就出片，也可以让它改节奏、换素材。
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/cli-help.png" alt="Output of mvd --help listing the six commands: analyze-audio, detect-scenes, download, install, render, validate"></td>
+    <td width="50%"><img src="docs/readme/cli-validate.png" alt="Output of mvd validate on a three-cut edit plan: two checks fail because cut 1 and cut 3 reuse overlapping footage from the same clip"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The <code>mvd</code> CLI the agent drives · 智能体调用的命令行工具</sub></td>
+    <td align="center"><sub><code>mvd validate</code> catching reused footage before a slow render · 渲染前先查出重复用的镜头</sub></td>
+  </tr>
+</table>
 
 ---
 
@@ -20,7 +65,7 @@ Works with any AI agent that can run shell commands and (optionally) read images
 3. The agent examines the keyframe images — using image analysis if available, or scene metadata otherwise — and describes each scene.
 4. The agent generates a shot-by-shot Edit Decision List (EDL) applying professional editorial rules: beat-sync timing, lyric imagery matching, shot grammar, energy-arc matching, color coherence.
 5. The agent presents the edit plan for your review and approval.
-6. On approval, the agent renders the final `.mp4`.
+6. On approval, the agent validates the EDL and renders the final `.mp4`.
 
 **Division of labor**: The `mvd` Python CLI handles technical work (downloading, beat detection, scene detection, ffmpeg rendering). The AI agent handles all creative work (scene description, edit planning, editorial judgment). No AI API calls from the CLI — the agent is the AI.
 
@@ -93,6 +138,9 @@ mvd analyze-audio ./project/audio.mp3 --output ./project/audio_analysis.json
 
 # Detect scenes and extract keyframes
 mvd detect-scenes ./project/clip1.mp4 --output ./project/clip1_scenes.json
+
+# Check an EDL for overlapping / out-of-order / repeated cuts (exit 1 on errors)
+mvd validate ./project/edit_plan.json
 
 # Render from an EDL
 mvd render ./project/edit_plan.json --output ./project/output.mp4
@@ -198,3 +246,7 @@ The skill embeds professional music video editorial knowledge:
 ## License
 
 MIT
+
+---
+
+Made by **guigulaoshi** · [itch.io](https://guigulaoshi.itch.io) · [GitHub](https://github.com/guigulaoshi) · [YouTube](https://www.youtube.com/@guigulaoshi) · [X](https://x.com/guigulaoshi) · [TikTok](https://www.tiktok.com/@guigulaoshi) · [抖音](https://www.douyin.com/user/MS4wLjABAAAAmWbEAlX8SvUu3RUFu48ArUSOqK9-2cTOC78Byiqe0GY) · [哔哩哔哩](https://space.bilibili.com/3546730639395688) · [小红书](https://www.xiaohongshu.com/user/profile/6090be480000000001005d88)
